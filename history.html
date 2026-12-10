@@ -1,0 +1,480 @@
+<!-- File: history.html -->
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>価格推移・データ表 | 金属市況ポータル</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  body { margin: 0; font-family: "Hiragino Sans", "Yu Gothic", Meiryo, sans-serif; background: #f4f6f9; color: #2d3748; }
+  header { background: #1a365d; color: #fff; padding: 16px 24px; }
+  header h1 { margin: 0; font-size: 20px; }
+  header a { color: #cfe0ff; font-size: 13px; text-decoration: none; }
+  main { max-width: 1100px; margin: 0 auto; padding: 20px; }
+  .card { background: #fff; border-radius: 10px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+  .card h2 { margin: 0 0 14px 0; font-size: 17px; color: #1a365d; }
+  .controls { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 14px; }
+  .controls label { display: block; font-size: 12px; color: #718096; margin-bottom: 4px; }
+  select { padding: 7px 10px; border: 1px solid #cbd5e0; border-radius: 6px; font-size: 14px; min-width: 230px; }
+  .btn-group button { padding: 7px 13px; border: 1px solid #cbd5e0; background: #fff; font-size: 13px; cursor: pointer; margin-right: -1px; }
+  .btn-group button:first-child { border-radius: 6px 0 0 6px; }
+  .btn-group button:last-child { border-radius: 0 6px 6px 0; }
+  .btn-group button.active { background: #1a365d; color: #fff; border-color: #1a365d; }
+  #status { font-size: 13px; color: #555; margin-bottom: 10px; }
+  .chart-box { position: relative; height: 380px; }
+  #corr { margin-top: 14px; padding: 12px 14px; background: #f7fafc; border-left: 4px solid #d9534f; border-radius: 4px; font-size: 14px; display: none; }
+  .table-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .table-head h2 { margin: 0; }
+  #csvBtn { padding: 7px 14px; border: 1px solid #1a365d; background: #fff; color: #1a365d; border-radius: 6px; cursor: pointer; font-size: 13px; }
+  .table-wrap { max-height: 480px; overflow: auto; border: 1px solid #e2e8f0; border-radius: 6px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { position: sticky; top: 0; background: #1a365d; color: #fff; padding: 9px 10px; text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  td { padding: 8px 10px; border-bottom: 1px solid #edf2f7; text-align: right; white-space: nowrap; }
+  tr:nth-child(even) td { background: #fafbfc; }
+  .up { color: #d9534f; font-weight: bold; }
+  .down { color: #0275d8; font-weight: bold; }
+  .note { font-size: 12px; color: #718096; margin-top: 8px; line-height: 1.6; }
+</style>
+</head>
+<body>
+<header>
+  <a href="./index.html">← ポータルに戻る</a>
+  <h1>📈 価格推移・データ表</h1>
+</header>
+
+<main>
+  <section class="card">
+    <div class="controls">
+      <div>
+        <label for="mainSel">指標</label>
+        <select id="mainSel"></select>
+      </div>
+      <div>
+        <label for="subSel">比べる指標（任意・試作）</label>
+        <select id="subSel"></select>
+      </div>
+      <div>
+        <label>表示単位</label>
+        <div class="btn-group" id="granBtns">
+          <button data-gran="day">日</button>
+          <button data-gran="month">月</button>
+          <button data-gran="year">年</button>
+        </div>
+      </div>
+      <div>
+        <label>期間</label>
+        <div class="btn-group" id="rangeBtns">
+          <button data-range="1m">1か月</button>
+          <button data-range="3m">3か月</button>
+          <button data-range="1y">1年</button>
+          <button data-range="3y">3年</button>
+          <button data-range="all">全期間</button>
+        </div>
+      </div>
+    </div>
+    <div id="status">読み込み中...</div>
+    <div class="chart-box"><canvas id="chart"></canvas></div>
+    <div id="corr"></div>
+    <div class="note">
+      ※月・年単位では、その期間の平均値を表示しています。<br>
+      ※銅（USD・円換算）は、2026/11/26まではLME、2026/11/27からはCOMEXの価格です。
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="table-head">
+      <h2>データ表（新しい順）</h2>
+      <button id="csvBtn">CSVで保存</button>
+    </div>
+    <div class="table-wrap"><table id="tbl"></table></div>
+  </section>
+</main>
+
+<script>
+const API_URL = "https://script.google.com/macros/s/AKfycbxTOCAFcfqD_6XlbwDYTBAr-GBR_kBYYFBzT50Ppr2U5tV77LhNfIkAcBC5dnF2D8bz/exec";
+
+const INDICATORS = [
+  { key: "JX銅建値", label: "JX銅建値", unit: "円/t", dec: 0 },
+  { key: "銅_USD", label: "銅（COMEX／11/26以前はLME）", unit: "USD/t", dec: 0 },
+  { key: "銅_円換算", label: "銅 円換算（COMEX／11/26以前はLME）", unit: "円/t", dec: 0 },
+  { key: "ドル円中央相場", label: "ドル円", unit: "円", dec: 2 },
+  { key: "田原_新断", label: "東京製鉄 田原 新断", unit: "円/t", dec: 0 },
+  { key: "アルミ_USD", label: "LME アルミ", unit: "USD/t", dec: 0 },
+  { key: "アルミ_円換算", label: "LME アルミ 円換算", unit: "円/t", dec: 0 },
+  { key: "亜鉛_USD", label: "LME 亜鉛", unit: "USD/t", dec: 0 },
+  { key: "鉛_USD", label: "LME 鉛", unit: "USD/t", dec: 0 },
+  { key: "ニッケル_USD", label: "LME ニッケル", unit: "USD/t", dec: 0 },
+  { key: "スズ_USD", label: "LME スズ", unit: "USD/t", dec: 0 },
+  { key: "金_店頭価格", label: "金 店頭価格", unit: "円/g", dec: 0 },
+  { key: "プラチナ_店頭価格", label: "プラチナ 店頭価格", unit: "円/g", dec: 0 },
+  { key: "銀_店頭価格", label: "銀 店頭価格", unit: "円/g", dec: 2 }
+];
+const GRAN_LABEL = { day: "日", month: "月", year: "年" };
+const state = { main: "JX銅建値", sub: "", gran: "day", range: "3m" };
+let allRows = [];
+let chart = null;
+let lastTable = { head: [], body: [] };
+
+function ind(key) {
+  return INDICATORS.find(i => i.key === key);
+}
+
+function pad(n) {
+  return String(n).padStart(2, "0");
+}
+
+function toNum(v) {
+  if (v === null || v === undefined || v === "") return null;
+  if (typeof v === "number") return isFinite(v) ? v : null;
+  const s = String(v).replace(/[^0-9.\-]/g, "");
+  if (s === "" || s === "-" || s === ".") return null;
+  const n = parseFloat(s);
+  return isFinite(n) ? n : null;
+}
+
+function toDate(v) {
+  const m = String(v).match(/(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
+  return m ? `${m[1]}-${pad(m[2])}-${pad(m[3])}` : null;
+}
+
+function fmtFull(v, i) {
+  if (v === null || v === undefined || isNaN(v)) return "-";
+  return v.toLocaleString("ja-JP", { minimumFractionDigits: i.dec, maximumFractionDigits: i.dec }) + " " + i.unit;
+}
+
+function fmtNum(v, i) {
+  if (v === null || v === undefined || isNaN(v)) return "-";
+  return v.toLocaleString("ja-JP", { minimumFractionDigits: i.dec, maximumFractionDigits: i.dec });
+}
+
+function fmtAxis(v, i) {
+  if (i.unit === "円/t" && Math.abs(v) >= 10000) {
+    return (v / 10000).toLocaleString("ja-JP", { maximumFractionDigits: 1 }) + "万";
+  }
+  return v.toLocaleString("ja-JP", { maximumFractionDigits: i.dec });
+}
+
+function fmtPeriod(p) {
+  if (p.length === 4) return p + "年";
+  return p.replace(/-/g, "/");
+}
+
+function shortLabel(p, multiYear) {
+  if (p.length === 4) return p + "年";
+  const parts = p.split("-");
+  if (p.length === 7) return `${parts[0].slice(2)}/${Number(parts[1])}`;
+  const md = `${Number(parts[1])}/${Number(parts[2])}`;
+  return multiYear ? `${parts[0].slice(2)}/${md}` : md;
+}
+
+function fmtPct(pct) {
+  if (pct === null || isNaN(pct)) return { text: "-", cls: "" };
+  if (pct > 0) return { text: "+" + pct.toFixed(2) + "%", cls: "up" };
+  if (pct < 0) return { text: pct.toFixed(2) + "%", cls: "down" };
+  return { text: "0.00%", cls: "" };
+}
+
+async function load() {
+  const status = document.getElementById("status");
+  status.textContent = "スプレッドシートからデータを読み込んでいます...";
+  try {
+    const res = await fetch(API_URL);
+    const json = await res.json();
+    if (json.status !== "success") throw new Error(json.message || "読み込みに失敗しました");
+    const map = {};
+    (json.rows || []).forEach(r => {
+      const d = toDate(r["日付"]);
+      if (!d) return;
+      const obj = map[d] || (map[d] = {});
+      INDICATORS.forEach(i => {
+        const v = toNum(r[i.key]);
+        if (v !== null && v !== 0) obj[i.key] = v;
+      });
+    });
+    allRows = Object.keys(map).sort().map(d => ({ date: d, v: map[d] }));
+    render();
+  } catch (e) {
+    status.textContent = "データを読み込めませんでした：" + e.message;
+  }
+}
+
+function filteredRows() {
+  if (!allRows.length || state.range === "all") return allRows;
+  const months = { "1m": 1, "3m": 3, "1y": 12, "3y": 36 }[state.range];
+  const last = new Date(allRows[allRows.length - 1].date + "T00:00:00");
+  const from = new Date(last);
+  from.setMonth(from.getMonth() - months);
+  const fromStr = `${from.getFullYear()}-${pad(from.getMonth() + 1)}-${pad(from.getDate())}`;
+  return allRows.filter(r => r.date >= fromStr);
+}
+
+function periodOf(date) {
+  if (state.gran === "month") return date.slice(0, 7);
+  if (state.gran === "year") return date.slice(0, 4);
+  return date;
+}
+
+function aggregate(rows, key) {
+  const groups = new Map();
+  rows.forEach(r => {
+    const v = r.v[key];
+    if (v === undefined) return;
+    const p = periodOf(r.date);
+    if (!groups.has(p)) groups.set(p, []);
+    groups.get(p).push(v);
+  });
+  const out = new Map();
+  groups.forEach((vals, p) => {
+    const sum = vals.reduce((a, b) => a + b, 0);
+    out.set(p, {
+      avg: sum / vals.length,
+      max: Math.max(...vals),
+      min: Math.min(...vals),
+      last: vals[vals.length - 1],
+      n: vals.length
+    });
+  });
+  return out;
+}
+
+function render() {
+  const rows = filteredRows();
+  const mi = ind(state.main);
+  const si = state.sub ? ind(state.sub) : null;
+  const ma = aggregate(rows, mi.key);
+  const sa = si ? aggregate(rows, si.key) : null;
+  const periods = [...new Set([...ma.keys(), ...(sa ? sa.keys() : [])])].sort();
+
+  const status = document.getElementById("status");
+  if (!periods.length) {
+    status.textContent = "この期間にはデータがありません。期間を広げてください。";
+  } else {
+    status.textContent = `${fmtPeriod(periods[0])} 〜 ${fmtPeriod(periods[periods.length - 1])}（${GRAN_LABEL[state.gran]}単位・${periods.length}件）`;
+  }
+
+  renderChart(periods, mi, ma, si, sa);
+  renderCorr(periods, mi, ma, si, sa);
+  renderTable(periods, mi, ma, si, sa);
+}
+
+function renderChart(periods, mi, ma, si, sa) {
+  const multiYear = periods.length > 0 && periods[0].slice(0, 4) !== periods[periods.length - 1].slice(0, 4);
+  const pointRadius = periods.length > 60 ? 0 : 3;
+  const datasets = [{
+    label: mi.label,
+    data: periods.map(p => ma.has(p) ? ma.get(p).avg : null),
+    borderColor: "#1a365d",
+    backgroundColor: "rgba(26, 54, 93, 0.08)",
+    fill: !si,
+    yAxisID: "y",
+    tension: 0.2,
+    spanGaps: true,
+    pointRadius: pointRadius,
+    pointHoverRadius: 5,
+    borderWidth: 2
+  }];
+  if (si) {
+    datasets.push({
+      label: si.label,
+      data: periods.map(p => sa.has(p) ? sa.get(p).avg : null),
+      borderColor: "#d9534f",
+      backgroundColor: "#d9534f",
+      fill: false,
+      yAxisID: "y1",
+      tension: 0.2,
+      spanGaps: true,
+      pointRadius: pointRadius,
+      pointHoverRadius: 5,
+      borderWidth: 2
+    });
+  }
+
+  const scales = {
+    x: {
+      grid: { display: false },
+      ticks: {
+        maxTicksLimit: 8,
+        maxRotation: 0,
+        autoSkip: true,
+        callback: function (val) {
+          return shortLabel(this.getLabelForValue(val), multiYear);
+        }
+      }
+    },
+    y: {
+      position: "left",
+      title: { display: true, text: mi.unit },
+      grid: { color: "#eef1f5" },
+      ticks: { maxTicksLimit: 6, callback: v => fmtAxis(v, mi) }
+    }
+  };
+  if (si) {
+    scales.y1 = {
+      position: "right",
+      title: { display: true, text: si.unit },
+      grid: { drawOnChartArea: false },
+      ticks: { maxTicksLimit: 6, callback: v => fmtAxis(v, si) }
+    };
+  }
+
+  if (chart) chart.destroy();
+  chart = new Chart(document.getElementById("chart"), {
+    type: "line",
+    data: { labels: periods, datasets: datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: "index", intersect: false },
+      plugins: {
+        legend: { display: !!si },
+        tooltip: {
+          callbacks: {
+            title: items => fmtPeriod(items[0].label),
+            label: c => `${c.dataset.label}: ${fmtFull(c.parsed.y, c.datasetIndex === 0 ? mi : si)}`
+          }
+        }
+      },
+      scales: scales
+    }
+  });
+}
+
+function pearson(a, b) {
+  const n = a.length;
+  const ma = a.reduce((s, v) => s + v, 0) / n;
+  const mb = b.reduce((s, v) => s + v, 0) / n;
+  let num = 0, da = 0, db = 0;
+  for (let k = 0; k < n; k++) {
+    num += (a[k] - ma) * (b[k] - mb);
+    da += (a[k] - ma) ** 2;
+    db += (b[k] - mb) ** 2;
+  }
+  return (da === 0 || db === 0) ? null : num / Math.sqrt(da * db);
+}
+
+function renderCorr(periods, mi, ma, si, sa) {
+  const box = document.getElementById("corr");
+  if (!si) {
+    box.style.display = "none";
+    return;
+  }
+  box.style.display = "block";
+  const common = periods.filter(p => ma.has(p) && sa.has(p));
+  if (common.length < 5) {
+    box.innerHTML = "両方の値がそろう期間が5件未満のため、相関係数は計算していません。期間を広げるか、表示単位を「日」にしてください。";
+    return;
+  }
+  const r = pearson(common.map(p => ma.get(p).avg), common.map(p => sa.get(p).avg));
+  if (r === null) {
+    box.innerHTML = "どちらかの値が期間中ずっと同じため、相関係数を計算できません。";
+    return;
+  }
+  const abs = Math.abs(r);
+  const level = abs >= 0.7 ? "強い" : abs >= 0.4 ? "中程度の" : abs >= 0.2 ? "弱い" : "";
+  const dir = r > 0 ? "同じ向きに動く" : "逆の向きに動く";
+  const text = level ? `${level}関係（${dir}傾向）があります。` : "はっきりした関係は見られません。";
+  box.innerHTML = `<strong>相関係数：${r.toFixed(2)}</strong>（${common.length}件で計算）　${text}<br>
+    <span style="font-size:12px;color:#718096;">※1に近いほど同じ向き、−1に近いほど逆向きに動きます。一緒に動く傾向を示すもので、原因と結果を示すものではありません。</span>`;
+}
+
+function renderTable(periods, mi, ma, si, sa) {
+  const list = periods.filter(p => ma.has(p));
+  const isDay = state.gran === "day";
+  const head = isDay
+    ? ["日付", `${mi.label}（${mi.unit}）`, "前日比"]
+    : ["期間", `平均（${mi.unit}）`, "最高", "最安", "期末", "前期比"];
+  if (si) head.push(`${si.label}（${si.unit}${isDay ? "" : "・平均"}）`);
+
+  const htmlRows = [];
+  const csvRows = [];
+  list.forEach((p, idx) => {
+    const cur = ma.get(p);
+    const prev = idx > 0 ? ma.get(list[idx - 1]) : null;
+    const pct = prev ? fmtPct((cur.avg - prev.avg) / prev.avg * 100) : fmtPct(null);
+    const subVal = si && sa.has(p) ? sa.get(p).avg : null;
+
+    let cells, csv;
+    if (isDay) {
+      cells = [fmtPeriod(p), fmtNum(cur.avg, mi), `<span class="${pct.cls}">${pct.text}</span>`];
+      csv = [fmtPeriod(p), cur.avg.toFixed(mi.dec), pct.text];
+    } else {
+      cells = [fmtPeriod(p), fmtNum(cur.avg, mi), fmtNum(cur.max, mi), fmtNum(cur.min, mi), fmtNum(cur.last, mi), `<span class="${pct.cls}">${pct.text}</span>`];
+      csv = [fmtPeriod(p), cur.avg.toFixed(mi.dec), cur.max.toFixed(mi.dec), cur.min.toFixed(mi.dec), cur.last.toFixed(mi.dec), pct.text];
+    }
+    if (si) {
+      cells.push(fmtNum(subVal, si));
+      csv.push(subVal === null ? "" : subVal.toFixed(si.dec));
+    }
+    htmlRows.push("<tr>" + cells.map(c => `<td>${c}</td>`).join("") + "</tr>");
+    csvRows.push(csv);
+  });
+
+  htmlRows.reverse();
+  csvRows.reverse();
+  document.getElementById("tbl").innerHTML =
+    "<thead><tr>" + head.map(h => `<th>${h}</th>`).join("") + "</tr></thead><tbody>" +
+    (htmlRows.length ? htmlRows.join("") : `<tr><td colspan="${head.length}">データがありません</td></tr>`) +
+    "</tbody>";
+  lastTable = { head: head, body: csvRows };
+}
+
+function downloadCsv() {
+  const lines = [lastTable.head, ...lastTable.body]
+    .map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(","));
+  const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `${ind(state.main).label}_${GRAN_LABEL[state.gran]}単位.csv`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function setActive(groupId, attr, value) {
+  document.querySelectorAll(`#${groupId} button`).forEach(b => {
+    b.classList.toggle("active", b.dataset[attr] === value);
+  });
+}
+
+function setup() {
+  const mainSel = document.getElementById("mainSel");
+  const subSel = document.getElementById("subSel");
+  subSel.innerHTML = `<option value="">（なし）</option>`;
+  INDICATORS.forEach(i => {
+    mainSel.insertAdjacentHTML("beforeend", `<option value="${i.key}">${i.label}</option>`);
+    subSel.insertAdjacentHTML("beforeend", `<option value="${i.key}">${i.label}</option>`);
+  });
+  mainSel.value = state.main;
+
+  mainSel.addEventListener("change", () => { state.main = mainSel.value; render(); });
+  subSel.addEventListener("change", () => { state.sub = subSel.value; render(); });
+
+  document.querySelectorAll("#granBtns button").forEach(b => {
+    b.addEventListener("click", () => {
+      state.gran = b.dataset.gran;
+      if (state.gran === "year") state.range = "all";
+      if (state.gran === "month" && (state.range === "1m" || state.range === "3m")) state.range = "1y";
+      setActive("granBtns", "gran", state.gran);
+      setActive("rangeBtns", "range", state.range);
+      render();
+    });
+  });
+  document.querySelectorAll("#rangeBtns button").forEach(b => {
+    b.addEventListener("click", () => {
+      state.range = b.dataset.range;
+      setActive("rangeBtns", "range", state.range);
+      render();
+    });
+  });
+  document.getElementById("csvBtn").addEventListener("click", downloadCsv);
+
+  setActive("granBtns", "gran", state.gran);
+  setActive("rangeBtns", "range", state.range);
+  load();
+}
+
+setup();
+</script>
+</body>
+</html>
