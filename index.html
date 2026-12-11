@@ -1,3 +1,4 @@
+<!-- File: index.html -->
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -7,7 +8,7 @@
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Chart.js -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
     body { font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', Meiryo, sans-serif; }
   </style>
@@ -16,16 +17,21 @@
 
   <!-- ヘッダー -->
   <header class="bg-slate-900 text-white shadow-md sticky top-0 z-50">
-    <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
+    <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center gap-3">
       <div>
         <h1 class="text-xl md:text-2xl font-bold tracking-wide flex items-center gap-2">
           🌐 金属市況ポータル
         </h1>
-        <p class="text-xs text-slate-400 mt-1">LME・為替・銅建値・東京製鉄・三菱マテリアル 統合ダッシュボード</p>
+        <p class="text-xs text-slate-400 mt-1">COMEX・LME・為替・銅建値・東京製鉄・三菱マテリアル 統合ダッシュボード</p>
       </div>
-      <button onclick="fetchData()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs md:text-sm px-3 py-2 rounded shadow transition flex items-center gap-1">
-        🔄 最新に更新
-      </button>
+      <div class="flex items-center gap-2 shrink-0">
+        <a href="./history.html" class="bg-white hover:bg-slate-200 text-slate-900 text-xs md:text-sm font-bold px-3 py-2 rounded shadow transition flex items-center gap-1">
+          📈 価格推移・データ表
+        </a>
+        <button onclick="fetchData()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs md:text-sm px-3 py-2 rounded shadow transition flex items-center gap-1">
+          🔄 最新に更新
+        </button>
+      </div>
     </div>
   </header>
 
@@ -55,7 +61,7 @@
           </div>
           <!-- ドル円 -->
           <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-l-4 border-l-blue-600">
-            <span class="text-xs text-slate-500 font-semibold">ドル円相場 (日銀中央)</span>
+            <span class="text-xs text-slate-500 font-semibold">ドル円相場</span>
             <div id="card-usd-price" class="text-lg md:text-2xl font-black text-blue-900 mt-1">--</div>
             <div id="card-usd-sub" class="text-xs text-slate-500 mt-1">円換算適用相場</div>
           </div>
@@ -74,50 +80,47 @@
         </div>
       </section>
 
-      <!-- 2. 注目指標 長期推移グラフ -->
+      <!-- 2. 注目指標 推移グラフ -->
       <section class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
           <div>
             <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
               📈 重点指標 価格推移グラフ
             </h2>
-            <p class="text-xs text-slate-500 mt-0.5">過去ログの蓄積データを視覚的に分析できます</p>
+            <p class="text-xs text-slate-500 mt-0.5">
+              直近の推移です。
+              <a href="./history.html" class="text-blue-600 font-bold hover:underline">日・月・年で詳しく見る →</a>
+            </p>
           </div>
-         <!-- 指標切替タブ -->
-            <div class="flex flex-wrap gap-1.5 bg-slate-100 p-1 rounded-lg">
-            
-              <!-- LME銅価格：一番最初 -->
-              <button onclick="setGraphKey('銅_USD')" id="btn-key-cu"
-                class="graph-key-btn text-xs px-3 py-1.5 rounded-md font-bold transition bg-white text-blue-600 shadow-sm">
-                LME銅価格
-              </button>
-            
-              <button onclick="setGraphKey('JX銅建値')" id="btn-key-jx"
-                class="graph-key-btn text-xs px-3 py-1.5 rounded-md font-bold text-slate-600 hover:bg-white/50">
-                JX銅建値
-              </button>
-            
-              <button onclick="setGraphKey('ドル円中央相場')" id="btn-key-usd"
-                class="graph-key-btn text-xs px-3 py-1.5 rounded-md font-bold text-slate-600 hover:bg-white/50">
-                ドル円相場
-              </button>
-            
-              <button onclick="setGraphKey('田原_新断')" id="btn-key-ts"
-                class="graph-key-btn text-xs px-3 py-1.5 rounded-md font-bold text-slate-600 hover:bg-white/50">
-                田原・新断
-              </button>
-            
-              <button onclick="setGraphKey('アルミ_円換算')" id="btn-key-al"
-                class="graph-key-btn text-xs px-3 py-1.5 rounded-md font-bold text-slate-600 hover:bg-white/50">
-                LMEアルミ円換算
-              </button>
-            
-            </div>
+          <!-- 指標切替タブ -->
+          <div class="flex flex-wrap gap-1.5 bg-slate-100 p-1 rounded-lg">
+            <button onclick="setGraphKey('銅_USD')"
+              class="graph-key-btn text-xs px-3 py-1.5 rounded-md font-bold transition bg-white text-blue-600 shadow-sm">
+              銅価格（COMEX）
+            </button>
+            <button onclick="setGraphKey('JX銅建値')"
+              class="graph-key-btn text-xs px-3 py-1.5 rounded-md font-bold text-slate-600 hover:bg-white/50">
+              JX銅建値
+            </button>
+            <button onclick="setGraphKey('ドル円中央相場')"
+              class="graph-key-btn text-xs px-3 py-1.5 rounded-md font-bold text-slate-600 hover:bg-white/50">
+              ドル円相場
+            </button>
+            <button onclick="setGraphKey('田原_新断')"
+              class="graph-key-btn text-xs px-3 py-1.5 rounded-md font-bold text-slate-600 hover:bg-white/50">
+              田原・新断
+            </button>
+            <button onclick="setGraphKey('アルミ_円換算')"
+              class="graph-key-btn text-xs px-3 py-1.5 rounded-md font-bold text-slate-600 hover:bg-white/50">
+              LMEアルミ円換算
+            </button>
+          </div>
         </div>
 
         <div class="h-72 md:h-96 relative w-full">
           <canvas id="mainChart"></canvas>
         </div>
+        <p class="text-xs text-slate-500 mt-2">※銅価格は、2026/11/26まではLME、2026/11/27からはCOMEXの価格です。</p>
       </section>
 
       <!-- 3. 市況詳細テーブル/カード（メール順序保持） -->
@@ -127,15 +130,15 @@
           最新市況データ 詳細
         </h2>
 
-        <!-- ① LME 非鉄金属 -->
+        <!-- ① COMEX銅・LME 非鉄金属 -->
         <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
-          <h3 class="font-bold text-blue-900 text-md border-b pb-2 mb-3">1️⃣ LME 非鉄金属 現物価格 (Cash Settlement)</h3>
+          <h3 class="font-bold text-blue-900 text-md border-b pb-2 mb-3">1️⃣ COMEX銅・LME 非鉄金属価格</h3>
           <div class="overflow-x-auto">
             <table class="w-full text-sm text-left">
               <thead class="bg-slate-900 text-white text-xs">
                 <tr>
                   <th class="p-2.5">品目</th>
-                  <th class="p-2.5 text-right">現物価格 (USD/t)</th>
+                  <th class="p-2.5 text-right">価格 (USD/t)</th>
                   <th class="p-2.5 text-right">前日比 (%)</th>
                   <th class="p-2.5 text-right">円換算価格 (JPY/t)</th>
                 </tr>
@@ -145,11 +148,12 @@
               </tbody>
             </table>
           </div>
+          <p class="text-xs text-slate-500 mt-2">※COMEXはニューヨーク市場の価格で、LME（JX建値の基準）とは別の市場です。夜の間の値動きの目安としてご覧ください。銅以外はLMEの現物価格 (Cash Settlement) です。</p>
         </div>
 
-        <!-- ② 外国為替市況 (日銀) -->
+        <!-- ② 外国為替市況 -->
         <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
-          <h3 class="font-bold text-blue-800 text-md border-b pb-2 mb-3">2️⃣ 日本銀行 外国為替市況 (USD/JPY)</h3>
+          <h3 class="font-bold text-blue-800 text-md border-b pb-2 mb-3">2️⃣ 外国為替市況 (USD/JPY)</h3>
           <div id="container-forex" class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
             <!-- JSで動的生成 -->
           </div>
@@ -207,16 +211,64 @@
   </main>
 
   <footer class="bg-slate-900 text-slate-400 text-xs text-center py-6 border-t border-slate-800 mt-12">
-    <p>自動配信ポータルシステム - Westmetall / 日本銀行 / JX金属 / 東京製鉄 / 三菱マテリアル</p>
+    <p>自動配信ポータルシステム - TradingView(COMEX) / Westmetall / 日本銀行 / JX金属 / 東京製鉄 / 三菱マテリアル</p>
   </footer>
 
   <script>
-    // ★ GAS Web App の URL をここにセットします
-    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbxTOCAFcfqD_6XlbwDYTBAr-GBR_kBYYFBzT50Ppr2U5tV77LhNfIkAcBC5dnF2D8bz/exec"; // 後でご自身のURLに差し替えてください
+    // ★ GAS Web App の URL
+    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbxTOCAFcfqD_6XlbwDYTBAr-GBR_kBYYFBzT50Ppr2U5tV77LhNfIkAcBC5dnF2D8bz/exec";
+
+    // グラフで表示する指標（表示名・単位・小数点以下の桁数）
+    const GRAPH_INFO = {
+      '銅_USD': { label: '銅価格（COMEX／11/26以前はLME）', unit: 'USD/t', dec: 0 },
+      'JX銅建値': { label: 'JX銅建値', unit: '円/t', dec: 0 },
+      'ドル円中央相場': { label: 'ドル円相場', unit: '円', dec: 2 },
+      '田原_新断': { label: '東京製鉄 田原 新断', unit: '円/t', dec: 0 },
+      'アルミ_円換算': { label: 'LMEアルミ 円換算', unit: '円/t', dec: 0 }
+    };
 
     let globalRows = [];
     let chartInstance = null;
     let currentKey = '銅_USD';
+
+    function toNum(v) {
+      if (v === null || v === undefined || v === '') return null;
+      if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+      const s = String(v).replace(/[^0-9.\-]/g, '');
+      if (s === '' || s === '-' || s === '.') return null;
+      const n = Number(s);
+      return Number.isFinite(n) ? n : null;
+    }
+
+    function shortDate(v) {
+      const m = String(v).match(/(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
+      return m ? `${Number(m[2])}/${Number(m[3])}` : String(v);
+    }
+
+    function fullDate(v) {
+      const m = String(v).match(/(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
+      return m ? `${m[1]}/${Number(m[2])}/${Number(m[3])}` : String(v);
+    }
+
+    function fmtAxis(v, info) {
+      if (info.unit === '円/t' && Math.abs(v) >= 10000) {
+        return (v / 10000).toLocaleString('ja-JP', { maximumFractionDigits: 1 }) + '万';
+      }
+      return v.toLocaleString('ja-JP', { maximumFractionDigits: info.dec });
+    }
+
+    function fmtFull(v, info) {
+      if (v === null || v === undefined || isNaN(v)) return '-';
+      return v.toLocaleString('ja-JP', { minimumFractionDigits: info.dec, maximumFractionDigits: info.dec }) + ' ' + info.unit;
+    }
+
+    function fmtPct(v) {
+      const n = toNum(v);
+      if (n === null) return { text: 'N/A', cls: 'text-slate-500' };
+      if (n > 0) return { text: '+' + n.toFixed(2) + '%', cls: 'text-red-600' };
+      if (n < 0) return { text: n.toFixed(2) + '%', cls: 'text-blue-600' };
+      return { text: '0.00%', cls: 'text-slate-700' };
+    }
 
     async function fetchData() {
       document.getElementById('loading').classList.remove('hidden');
@@ -246,15 +298,17 @@
 
       // 1. クイックカード設定
       document.getElementById('card-jx-price').innerText = latest['JX銅建値'] || 'N/A';
-      document.getElementById('card-jx-diff').innerText = latest['JX建値値差'] ? `前日比: ${latest['JX建値値差']}` : '';
+      document.getElementById('card-jx-diff').innerText = latest['JX建値値差'] ? `前回比: ${latest['JX建値値差']}` : '';
 
       document.getElementById('card-usd-price').innerText = latest['ドル円中央相場'] || 'N/A';
 
       document.getElementById('card-ts-price').innerText = latest['田原_新断'] || 'N/A';
       document.getElementById('card-ts-diff').innerText = latest['田原_新断値差'] ? `対前回: ${latest['田原_新断値差']}` : '';
 
-      document.getElementById('card-al-price').innerText = latest['アルミ_円換算'] ? `${Number(latest['アルミ_円換算']).toLocaleString()} 円/t` : 'N/A';
-      document.getElementById('card-al-usd').innerText = latest['アルミ_USD'] ? `$${latest['アルミ_USD']} /t` : '';
+      const alJpy = toNum(latest['アルミ_円換算']);
+      const alUsd = toNum(latest['アルミ_USD']);
+      document.getElementById('card-al-price').innerText = alJpy !== null ? `${alJpy.toLocaleString()} 円/t` : 'N/A';
+      document.getElementById('card-al-usd').innerText = alUsd !== null ? `$${alUsd.toLocaleString()} /t` : '';
 
       // 2. グラフ描画
       renderChart();
@@ -264,42 +318,29 @@
     }
 
     function setGraphKey(key) {
-        currentKey = key;
-      
-        document.querySelectorAll('.graph-key-btn').forEach(btn => {
-          btn.classList.remove('bg-white', 'text-blue-600', 'shadow-sm');
-          btn.classList.add('text-slate-600');
-        });
-      
-        const activeButton = document.querySelector(
-          `.graph-key-btn[onclick="setGraphKey('${key}')"]`
-        );
-      
-        if (activeButton) {
-          activeButton.classList.remove('text-slate-600');
-          activeButton.classList.add('bg-white', 'text-blue-600', 'shadow-sm');
-        }
-      
-        renderChart();
+      currentKey = key;
+
+      document.querySelectorAll('.graph-key-btn').forEach(btn => {
+        btn.classList.remove('bg-white', 'text-blue-600', 'shadow-sm');
+        btn.classList.add('text-slate-600');
+      });
+
+      const activeButton = document.querySelector(`.graph-key-btn[onclick="setGraphKey('${key}')"]`);
+      if (activeButton) {
+        activeButton.classList.remove('text-slate-600');
+        activeButton.classList.add('bg-white', 'text-blue-600', 'shadow-sm');
       }
 
+      renderChart();
+    }
+
     function renderChart() {
+      const info = GRAPH_INFO[currentKey];
       const labels = globalRows.map(r => r['日付']);
       const values = globalRows.map(r => {
-  let v = r[currentKey];
-
-  if (v === null || v === undefined || v === '') {
-    return null;
-  }
-
-  if (typeof v === 'string') {
-    v = v.replace(/[^0-9.-]/g, '');
-  }
-
-  const num = Number(v);
-
-  return Number.isFinite(num) ? num : null;
-});
+        const n = toNum(r[currentKey]);
+        return n === 0 ? null : n;
+      });
 
       const ctx = document.getElementById('mainChart').getContext('2d');
       if (chartInstance) chartInstance.destroy();
@@ -309,32 +350,48 @@
         data: {
           labels: labels,
           datasets: [{
-            label: currentKey,
+            label: info.label,
             data: values,
             borderColor: '#2563eb',
-            backgroundColor: 'rgba(37, 99, 235, 0.05)',
-            borderWidth: 3,
+            backgroundColor: 'rgba(37, 99, 235, 0.06)',
+            borderWidth: 2,
             fill: true,
-            tension: 0.2
+            tension: 0.2,
+            spanGaps: true,
+            pointRadius: labels.length > 60 ? 0 : 3,
+            pointHoverRadius: 5
           }]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
           plugins: {
-            legend: { display: true, position: 'top' }
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                title: items => fullDate(items[0].label),
+                label: c => `${info.label}: ${fmtFull(c.parsed.y, info)}`
+              }
+            }
           },
           scales: {
+            x: {
+              grid: { display: false },
+              ticks: {
+                maxTicksLimit: 8,
+                maxRotation: 0,
+                autoSkip: true,
+                callback: function (val) {
+                  return shortDate(this.getLabelForValue(val));
+                }
+              }
+            },
             y: {
               beginAtZero: false,
-              title: {
-                display: true,
-                text: currentKey === '銅_USD' ? 'USD/t' :
-                      currentKey === 'ドル円中央相場' ? '円/USD' :
-                      currentKey === 'JX銅建値' ? '円/t' :
-                      currentKey === '田原_新断' ? '円/t' :
-                      currentKey === 'アルミ_円換算' ? '円/t' : ''
-              }
+              title: { display: true, text: info.unit },
+              grid: { color: '#eef1f5' },
+              ticks: { maxTicksLimit: 6, callback: v => fmtAxis(v, info) }
             }
           }
         }
@@ -342,9 +399,9 @@
     }
 
     function renderTables(latest) {
-      // ① LME
+      // ① COMEX銅・LME
       const lmeItems = [
-        { name: '銅 (Copper)', usd: latest['銅_USD'], pct: latest['銅_前日比%'], jpy: latest['銅_円換算'] },
+        { name: '銅 (COMEX・参考)', usd: latest['銅_USD'], pct: latest['銅_前日比%'], jpy: latest['銅_円換算'] },
         { name: 'アルミニウム (Aluminium)', usd: latest['アルミ_USD'], pct: latest['アルミ_前日比%'], jpy: latest['アルミ_円換算'] },
         { name: '亜鉛 (Zinc)', usd: latest['亜鉛_USD'], pct: latest['亜鉛_前日比%'], jpy: latest['亜鉛_円換算'] },
         { name: '鉛 (Lead)', usd: latest['鉛_USD'], pct: latest['鉛_前日比%'], jpy: latest['鉛_円換算'] },
@@ -354,12 +411,15 @@
 
       let lmeHtml = '';
       lmeItems.forEach(i => {
+        const usd = toNum(i.usd);
+        const jpy = toNum(i.jpy);
+        const pct = fmtPct(i.pct);
         lmeHtml += `
           <tr class="hover:bg-slate-50">
             <td class="p-2.5 font-bold">${i.name}</td>
-            <td class="p-2.5 text-right font-semibold">$${i.usd ? Number(i.usd).toLocaleString() : 'N/A'}</td>
-            <td class="p-2.5 text-right font-bold ${i.pct > 0 ? 'text-red-600' : 'text-blue-600'}">${i.pct ? (i.pct > 0 ? '+' : '') + i.pct + '%' : 'N/A'}</td>
-            <td class="p-2.5 text-right font-bold text-blue-950">${i.jpy ? Number(i.jpy).toLocaleString() + ' 円/t' : 'N/A'}</td>
+            <td class="p-2.5 text-right font-semibold">${usd !== null ? '$' + usd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : 'N/A'}</td>
+            <td class="p-2.5 text-right font-bold ${pct.cls}">${pct.text}</td>
+            <td class="p-2.5 text-right font-bold text-blue-950">${jpy !== null ? jpy.toLocaleString() + ' 円/t' : 'N/A'}</td>
           </tr>
         `;
       });
@@ -367,8 +427,8 @@
 
       // ② 為替
       document.getElementById('container-forex').innerHTML = `
-        <div class="bg-slate-50 p-3 rounded-lg"><span class="font-bold">中心相場:</span> <span class="text-blue-700 font-bold text-base">${latest['ドル円中央相場'] || 'N/A'}</span></div>
-        <div class="bg-slate-50 p-3 rounded-lg"><span class="font-bold">公表日付:</span> ${latest['日付'] || 'N/A'}</div>
+        <div class="bg-slate-50 p-3 rounded-lg"><span class="font-bold">ドル円相場:</span> <span class="text-blue-700 font-bold text-base">${latest['ドル円中央相場'] || 'N/A'}</span></div>
+        <div class="bg-slate-50 p-3 rounded-lg"><span class="font-bold">日付:</span> ${latest['日付'] ? fullDate(latest['日付']) : 'N/A'}</div>
       `;
 
       // ③ JX銅建値
